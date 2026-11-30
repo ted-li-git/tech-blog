@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>用纯静态页面搭一个够用的博客 · 代码与咖啡</title>
+  <meta name="description" content="不引入框架、不装依赖，只靠几个 HTML 文件和一个 CSS 文件，把博客跑起来并部署到 GitHub Pages。">
+  <link rel="stylesheet" href="../assets/style.css">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='24' fill='%237c5cff'/%3E%3Ctext x='50' y='68' font-size='52' text-anchor='middle' fill='white' font-family='monospace'%3E%26lt;/%26gt;%3C/text%3E%3C/svg%3E">
+</head>
+<body>
+  <div class="page-glow" aria-hidden="true"></div>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="../index.html">
+        <span class="brand-mark">&lt;/&gt;</span>
+        <span class="brand-name">代码与咖啡</span>
+      </a>
+      <nav class="site-nav" aria-label="主导航">
+        <a href="../index.html#posts">文章</a>
+        <a href="../index.html#about">关于</a>
+        <a href="https://github.com/ted-li-git" target="_blank" rel="noopener">GitHub</a>
+      </nav>
+      <button class="theme-toggle" id="themeToggle" type="button" aria-label="切换主题" aria-pressed="false">
+        <span class="theme-icon" aria-hidden="true">☾</span>
+      </button>
+    </div>
+  </header>
+
+  <main>
+    <article class="article">
+      <a class="article-back" href="../index.html#posts">← 返回文章列表</a>
+
+      <header class="article-header">
+        <div class="post-meta">
+          <time datetime="2026-11-30">2026-11-30</time>
+          <span class="dot" aria-hidden="true"></span>
+          <span>6 分钟阅读</span>
+        </div>
+        <h1>用纯静态页面搭一个够用的博客</h1>
+        <p class="article-lead">
+          没有框架、没有构建、没有依赖。三个 HTML 文件加一个 CSS 文件，就足以支撑一个长期写作的博客。
+        </p>
+        <div class="tags">
+          <span>静态站点</span><span>GitHub Pages</span>
+        </div>
+      </header>
+
+      <div class="prose">
+        <p>
+          每次想重新开始写博客，第一件事往往不是写文章，而是选框架：Hexo、Hugo、Astro、Next……
+          然后在配置文件里泡一整晚。第二天热情消退，博客依然只有一个「Hello World」。
+        </p>
+        <p>
+          这次我换了个做法：先用最笨的方式把内容写出来，再考虑工具。结果发现，纯静态页面已经足够。
+        </p>
+
+        <h2>先想清楚博客到底需要什么</h2>
+        <p>把需求列出来，会发现少得可怜：</p>
+        <ul>
+          <li>一个首页，展示文章列表；</li>
+          <li>每篇文章一个独立 URL，方便分享和搜索引擎收录；</li>
+          <li>能读得下去的排版，手机上也别太难看；</li>
+          <li>一个公开可访问的地址。</li>
+        </ul>
+        <p>
+          这些需求里，没有一条需要运行时框架。文章是低频更新的内容，构建期确定下来的 HTML
+          恰恰是最稳、最快、最不容易坏的形态。
+        </p>
+
+        <h2>目录结构：能少一层就少一层</h2>
+        <pre><code>tech-blog/
+├── index.html
+├── posts/
+│   ├── hello-static-blog.html
+│   ├── css-modern-layout.html
+│   └── js-small-tools.html
+└── assets/
+    ├── style.css
+    └── main.js</code></pre>
+        <p>
+          文章页放在 <code>posts/</code> 下，用相对路径引用资源：<code>../assets/style.css</code>。
+          不做路由、不做重写，直接双击 HTML 文件就能在本地预览，这对写作体验非常重要。
+        </p>
+
+        <h2>排版比框架重要</h2>
+        <p>
+          决定一篇文章读起来舒不舒服的，是字号、行高、段落间距和内容宽度，而不是用了什么框架。
+          我的基准值是：正文 <code>1.02rem</code>，行高 <code>1.7 ~ 1.85</code>，
+          正文最大宽度控制在 <code>760px</code> 左右，大约每行 30 到 40 个汉字。
+        </p>
+        <blockquote>
+          <p>先让文字可读，再谈设计。很多博客的问题不是不好看，而是读不下去。</p>
+        </blockquote>
+        <p>
+          颜色上用一个强调色就够了。我选了紫蓝渐变作为品牌色，正文保持高对比的中性色，
+          链接、标签、按钮共用同一套强调色，视觉上自然统一。
+        </p>
+
+        <h2>部署：把静态文件交给 GitHub Pages</h2>
+        <p>
+          纯静态站点最省心的托管方式就是 GitHub Pages。仓库推上去，开启 Pages，
+          几分钟后就能拿到 <code>https://&lt;用户名&gt;.github.io/&lt;仓库名&gt;/</code> 的地址。
+        </p>
+        <pre><code>git init
+git add .
+git commit -m "init blog"
+gh repo create tech-blog --public --source=. --push</code></pre>
+        <p>
+          然后在仓库设置里把 Pages 的源指向 <code>main</code> 分支的根目录即可。
+          之后每次写作，只需要 <code>git commit &amp;&amp; git push</code>，站点会自动更新。
+        </p>
+        <p>
+          需要注意的相对路径问题：Pages 的站点会挂在 <code>/仓库名/</code> 这个子路径下，
+          所以千万不要写以 <code>/</code> 开头的绝对路径，否则部署后资源会 404。
+          全部使用相对路径，本地和线上行为就完全一致。
+        </p>
+
+        <h2>什么时候该换工具</h2>
+        <p>
+          当文章数量到几十篇、需要标签聚合、全文搜索或者多语言时，手工维护导航会变得痛苦，
+          那时再引入静态站点生成器也不迟。工具是为了解决已经出现的问题，而不是预防想象中的问题。
+        </p>
+        <p>
+          在此之前，一个 HTML 文件，一杯咖啡，足够了。
+        </p>
+      </div>
+
+      <footer class="article-footer">
+        <a href="css-modern-layout.html">下一篇：现代 CSS 布局 →</a>
+        <a href="../index.html#posts">全部文章</a>
+      </footer>
+    </article>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <p>© <span id="year">2026</span> 代码与咖啡 · 用 HTML 和 CSS 手写</p>
+      <a href="../index.html" class="back-top">返回首页</a>
+    </div>
+  </footer>
+
+  <script src="../assets/main.js"></script>
+</body>
+</html>
