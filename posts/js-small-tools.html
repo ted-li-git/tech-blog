@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>用原生 JS 写几个真正会用的小工具 · 代码与咖啡</title>
+  <meta name="description" content="防抖、深拷贝、格式化时间——网上搜一大把，但边界条件写对的没几个。这篇把它们写扎实。">
+  <link rel="stylesheet" href="../assets/style.css">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='24' fill='%237c5cff'/%3E%3Ctext x='50' y='68' font-size='52' text-anchor='middle' fill='white' font-family='monospace'%3E%26lt;/%26gt;%3C/text%3E%3C/svg%3E">
+</head>
+<body>
+  <div class="page-glow" aria-hidden="true"></div>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="../index.html">
+        <span class="brand-mark">&lt;/&gt;</span>
+        <span class="brand-name">代码与咖啡</span>
+      </a>
+      <nav class="site-nav" aria-label="主导航">
+        <a href="../index.html#posts">文章</a>
+        <a href="../index.html#about">关于</a>
+        <a href="https://github.com/ted-li-git" target="_blank" rel="noopener">GitHub</a>
+      </nav>
+      <button class="theme-toggle" id="themeToggle" type="button" aria-label="切换主题" aria-pressed="false">
+        <span class="theme-icon" aria-hidden="true">☾</span>
+      </button>
+    </div>
+  </header>
+
+  <main>
+    <article class="article">
+      <a class="article-back" href="../index.html#posts">← 返回文章列表</a>
+
+      <header class="article-header">
+        <div class="post-meta">
+          <time datetime="2026-11-12">2026-11-12</time>
+          <span class="dot" aria-hidden="true"></span>
+          <span>5 分钟阅读</span>
+        </div>
+        <h1>用原生 JS 写几个真正会用的小工具</h1>
+        <p class="article-lead">
+          工具函数的价值不在短，而在边界可靠。这篇把防抖、深拷贝和时间格式化从头写一遍，
+          把常见的坑一次填平。
+        </p>
+        <div class="tags">
+          <span>JavaScript</span><span>工具函数</span>
+        </div>
+      </header>
+
+      <div class="prose">
+        <p>
+          面试题里的工具函数和项目里的工具函数是两回事。前者能跑就行，后者要在别人传了
+          <code>null</code>、组件被卸载、时区跨天的时候依然不炸。下面这三个函数，我基本在每个项目里都会重写一遍。
+        </p>
+
+        <h2>防抖：别忘了取消和立即执行</h2>
+        <p>
+          最简版本只做了延迟执行，但实际使用中还需要两个能力：手动取消，以及首次立即执行。
+          另外 <code>this</code> 和参数必须透传，否则在类方法里会丢上下文。
+        </p>
+        <pre><code>function debounce(fn, wait = 300, immediate = false) {
+  let timer = null;
+  let result;
+
+  function debounced(...args) {
+    const callNow = immediate &amp;&amp; timer === null;
+    if (timer) clearTimeout(timer);
+
+    timer = setTimeout(() =&gt; {
+      timer = null;
+      if (!immediate) result = fn.apply(this, args);
+    }, wait);
+
+    if (callNow) result = fn.apply(this, args);
+    return result;
+  }
+
+  debounced.cancel = () =&gt; {
+    if (timer) clearTimeout(timer);
+    timer = null;
+  };
+
+  return debounced;
+}</code></pre>
+        <p>
+          注意 <code>timer === null</code> 而不是 <code>!timer</code>。
+          计时器 id 在浏览器里是正整数，但某些环境可能返回 <code>0</code>，
+          用真值判断会漏掉取消逻辑。
+        </p>
+
+        <h2>深拷贝：先想清楚要拷贝什么</h2>
+        <p>
+          <code>structuredClone</code> 已经是标准能力，支持 <code>Date</code>、<code>Map</code>、
+          <code>Set</code>、<code>ArrayBuffer</code>，还能正确处理循环引用。大多数场景直接用它就够了：
+        </p>
+        <pre><code>const copy = structuredClone(source);</code></pre>
+        <p>
+          它不能拷贝函数、DOM 节点和原型链上的自定义类实例。如果确实需要保留类实例，
+          就得自己实现。下面是一个覆盖循环引用的最小版本：
+        </p>
+        <pre><code>function deepClone(value, seen = new WeakMap()) {
+  if (value === null || typeof value !== "object") return value;
+  if (seen.has(value)) return seen.get(value);
+
+  if (value instanceof Date) return new Date(value.getTime());
+  if (value instanceof RegExp) return new RegExp(value.source, value.flags);
+
+  const clone = Array.isArray(value)
+    ? []
+    : Object.create(Object.getPrototypeOf(value));
+
+  seen.set(value, clone);
+
+  if (value instanceof Map) {
+    value.forEach((v, k) =&gt; clone.set(deepClone(k, seen), deepClone(v, seen)));
+    return clone;
+  }
+
+  if (value instanceof Set) {
+    value.forEach((v) =&gt; clone.add(deepClone(v, seen)));
+    return clone;
+  }
+
+  for (const key of Object.keys(value)) {
+    clone[key] = deepClone(value[key], seen);
+  }
+  return clone;
+}</code></pre>
+        <p>
+          用 <code>WeakMap</code> 记录已拷贝对象，既解决循环引用，也不会阻止垃圾回收。
+          但请记住：如果不是真的需要保留原型，优先用 <code>structuredClone</code>，
+          浏览器原生实现比自己写的更快也更可靠。
+        </p>
+
+        <h2>时间格式化：时区是绕不开的</h2>
+        <p>
+          手写 <code>getMonth() + 1</code> 的版本在本地时区没问题，一旦服务端返回的是 UTC 时间戳，
+          展示就会差几个小时。可控的做法是用 <code>Intl.DateTimeFormat</code> 指定时区：
+        </p>
+        <pre><code>function formatDate(input, timeZone = "Asia/Shanghai") {
+  const date = input instanceof Date ? input : new Date(input);
+  if (Number.isNaN(date.getTime())) return "";
+
+  return new Intl.DateTimeFormat("zh-CN", {
+    timeZone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(date);
+}
+
+formatDate("2026-11-30T16:30:00Z"); // 2026/12/01（东八区已跨天）</code></pre>
+        <p>
+          这个例子正好说明问题：UTC 时间 11 月 30 日 16:30，在东八区已经是 12 月 1 日。
+          如果只做字符串截取，日期就会错一天。
+        </p>
+        <blockquote>
+          <p>
+            只要涉及「今天」「昨天」「本月」，就必须先确定基准时区，
+            再决定用哪种格式化方式。含糊的本地时间迟早会在跨时区用户身上出问题。
+          </p>
+        </blockquote>
+
+        <h2>写在最后</h2>
+        <p>
+          这三个函数的共同点是：代码不长，但每个分支都有存在的理由。
+          下次复制网上的实现前，先问自己一句——它处理了我这边的边界情况吗？
+        </p>
+      </div>
+
+      <footer class="article-footer">
+        <a href="css-modern-layout.html">← 上一篇：现代 CSS 布局</a>
+        <a href="../index.html#posts">全部文章</a>
+      </footer>
+    </article>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <p>© <span id="year">2026</span> 代码与咖啡 · 用 HTML 和 CSS 手写</p>
+      <a href="../index.html" class="back-top">返回首页</a>
+    </div>
+  </footer>
+
+  <script src="../assets/main.js"></script>
+</body>
+</html>
